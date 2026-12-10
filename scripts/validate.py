@@ -64,6 +64,7 @@
 退出码：0=通过 / 1=有缺陷 / 2=文件/格式错误
 """
 import json
+import re
 import sys
 
 SCALES = {"远", "全", "中", "近", "特"}
@@ -204,7 +205,14 @@ def main():
         return 2
     try:
         with open(sys.argv[1], encoding="utf-8") as f:
-            plan = json.load(f)
+            raw = f.read()
+        if sys.argv[1].endswith(".md"):
+            m = re.search(r"```(?:json)?\n(\{.*?\})\s*```", raw, re.S)
+            if not m:
+                raise json.JSONDecodeError("md 样例内无 json 块", "", 0)
+            plan = json.loads(m.group(1))
+        else:
+            plan = json.loads(raw)
     except (OSError, json.JSONDecodeError) as e:
         print(f"ERROR: 无法读取/解析: {e}", file=sys.stderr)
         return 2
